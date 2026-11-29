@@ -37,7 +37,7 @@ tokens, across services, days and tools:**
 
 ## Install
 
-Python 3.11-3.14; Go 1.26 or 1.27 with the latest security patch for `main` (published `0.2.x` releases also support Go 1.25).
+Python 3.11-3.14; Go 1.26.11 or a later security patch on the supported 1.26/1.27 lines for `main` (published `0.2.x` releases also support Go 1.25).
 
 ```sh
 python -m pip install llm-sketchkit
