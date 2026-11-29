@@ -98,7 +98,7 @@ jobs:
       - name: Python dependency vulnerability scan
         run: python -m pip_audit --require-hashes --disable-pip -r requirements/dev.txt
       - name: Python lock policy
-        run: python -m pytest -q .github/tests/test_python_locks.py
+        run: python -m pytest -q .github/tests/test_python_locks.py .github/tests/test_packaging_guards.py
       - name: Ruff
         run: ruff check .
       - name: Mypy
@@ -218,8 +218,12 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r requirements/release.txt
           python -m build --no-isolation
           python -m twine check dist/*
-          unzip -Z1 dist/*.whl | grep -qx 'llm_sketchkit/sketches_pb2.py'
-          ! unzip -Z1 dist/*.whl | grep -q '^spec/'
+          unzip -Z1 dist/*.whl > "$RUNNER_TEMP/wheel-contents.txt"
+          grep -qx 'llm_sketchkit/sketches_pb2.py' "$RUNNER_TEMP/wheel-contents.txt"
+          if grep -q '^spec/' "$RUNNER_TEMP/wheel-contents.txt"; then
+            echo "Wheel must not contain spec/ files" >&2
+            exit 1
+          fi
           tar -tzf dist/*.tar.gz | grep -q '/scripts/release_metadata.py$'
           tar -tzf dist/*.tar.gz | grep -q '/scripts/release_assets.py$'
           tar -tzf dist/*.tar.gz | grep -q '/vectors/sketches/cross_language_hllpp_dense.json$'
