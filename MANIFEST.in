@@ -15,3 +15,9 @@ include docs/API.md
 include docs/FAQ.md
 recursive-include vectors *.json
 recursive-include examples/summary-exchange *.py *.md
+include examples/heavy-hitters/README.md
+include examples/heavy-hitters/SESSION_HOURS.md
+include examples/heavy-hitters/SESSION_HOURS_RUN.md
+include examples/heavy-hitters/count_session_hours.py
+include examples/heavy-hitters/trace_session_hours.py
+include examples/heavy-hitters/trace_sessions.py
