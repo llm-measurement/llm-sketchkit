@@ -3,6 +3,7 @@
 """Keep the two runnable stories aligned without requiring notebook extras."""
 
 import ast
+import builtins
 import json
 from pathlib import Path
 from typing import Any
@@ -82,7 +83,10 @@ def notebook_data() -> dict[str, Any]:
                 name.name.startswith(("matplotlib", "pandas")) for name in node.names
             )
         )
-        and not (isinstance(node, ast.ImportFrom) and node.module == "IPython")
+        and not (
+            isinstance(node, ast.ImportFrom)
+            and (node.module or "").split(".")[0] == "IPython"
+        )
     ]
     answer = ast.parse(text["answer"])
     boundary = next(
@@ -128,6 +132,20 @@ def test_workload_overlap_subagents_and_heavy_tail() -> None:
     }
     assert 0 < len(hot) < len(union) // 10
     assert sum(hot.values()) > sum(totals.values()) / 2
+
+
+def test_data_cells_do_not_import_notebook_extras(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original = builtins.__import__
+
+    def without_extras(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name.split(".")[0] in {"IPython", "matplotlib", "pandas"}:
+            raise ModuleNotFoundError(f"notebook-only dependency: {name}")
+        return original(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", without_extras)
+    assert notebook_data()["rows"]
 
 
 def test_real_sketch_bounds_threshold_and_id_absence() -> None:
