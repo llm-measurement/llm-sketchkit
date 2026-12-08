@@ -4,6 +4,7 @@
 
 import argparse
 import base64
+import time
 from pathlib import Path
 
 import nbformat
@@ -15,19 +16,27 @@ def main():
     parser.add_argument(
         "--check", action="store_true", help="execute without saving plots"
     )
+    parser.add_argument("--notebook", choices=("local", "colab"), default="local")
     args = parser.parse_args()
+    if args.notebook == "colab" and not args.check:
+        parser.error("the Colab notebook is executed with --check")
     root = Path(__file__).resolve().parents[2]
-    notebook = nbformat.read(
-        root / "examples/go-to-python/go-to-python.ipynb", as_version=4
+    relative = (
+        "examples/go-to-python/go-to-python.ipynb"
+        if args.notebook == "local"
+        else "examples/colab/who-burned-the-tokens.ipynb"
     )
+    notebook = nbformat.read(root / relative, as_version=4)
     if any(cell.get("outputs") for cell in notebook.cells):
         raise RuntimeError("source notebook must not contain executed outputs")
+    started = time.monotonic()
     NotebookClient(
         notebook,
         timeout=180,
         kernel_name="python3",
         resources={"metadata": {"path": str(root)}},
     ).execute()
+    elapsed = time.monotonic() - started
     plots = [
         output["data"]["image/png"]
         for cell in notebook.cells
@@ -37,7 +46,7 @@ def main():
     if len(plots) != 2:
         raise RuntimeError(f"expected two notebook plots, found {len(plots)}")
     if args.check:
-        print("Notebook executed successfully with two plots")
+        print(f"{relative}: two plots; wall time {elapsed:.3f} seconds")
         return
     target = root / "docs/images"
     target.mkdir(parents=True, exist_ok=True)

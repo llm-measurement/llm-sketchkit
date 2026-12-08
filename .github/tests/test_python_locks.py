@@ -147,6 +147,22 @@ def test_workflows_only_install_locked_or_local_packages(name: str) -> None:
     assert installs
 
 
+def test_colab_job_executes_the_install_cell_without_local_package() -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+    job = workflow["jobs"]["colab-notebook"]
+    assert job.get("permissions", workflow["permissions"]) == {"contents": "read"}
+    assert not any("setup-go" in step.get("uses", "") for step in job["steps"])
+    commands = [step["run"] for step in job["steps"] if "run" in step]
+    assert commands == [
+        (
+            "python -m pip install --require-hashes --only-binary=:all: "
+            + "-r requirements/notebook.txt"
+        ),
+        "python examples/go-to-python/render.py --check --notebook colab",
+    ]
+    assert "secrets." not in str(job)
+
+
 def test_release_installs_workflow_locks_before_selecting_tag() -> None:
     workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
     steps = workflow["jobs"]["build"]["steps"]
