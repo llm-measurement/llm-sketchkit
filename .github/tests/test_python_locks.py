@@ -154,8 +154,10 @@ def test_colab_job_executes_the_install_cell_without_local_package() -> None:
     assert not any("setup-go" in step.get("uses", "") for step in job["steps"])
     commands = [step["run"] for step in job["steps"] if "run" in step]
     assert commands == [
-        "python -m pip install --require-hashes --only-binary=:all: "
-        "-r requirements/notebook.txt",
+        (
+            "python -m pip install --require-hashes --only-binary=:all: "
+            + "-r requirements/notebook.txt"
+        ),
         "python examples/go-to-python/render.py --check --notebook colab",
     ]
     assert "secrets." not in str(job)
