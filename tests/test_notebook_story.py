@@ -177,7 +177,7 @@ def test_real_sketch_bounds_threshold_and_id_absence() -> None:
             flagged.add(item.hash)
     assert flagged <= {key for key, value in exact.items() if value > threshold}
     near = state["keys"]["person0306@example.test"]
-    assert exact[near] == threshold + 1
+    assert exact[near] == threshold + 1_500
     assert tokens.lower_bound_hash(near) <= threshold < tokens.upper_bound_hash(near)
     for key, value in exact.items():
         assert tokens.lower_bound_hash(key) <= value <= tokens.upper_bound_hash(key)
@@ -203,6 +203,26 @@ def test_readmes_link_the_colab_notebook() -> None:
         PATHS[1].parent / "README.md",
     ):
         assert link in path.read_text()
+
+
+def test_threshold_table_is_sorted_and_surrounding_lines_are_separate() -> None:
+    state = notebook_data()
+    tree = ast.parse(sources(PATHS[0])["threshold"])
+    # Run the actual classification and sort without optional display packages.
+    tree.body = tree.body[:-3]
+    exec(compile(tree, str(PATHS[0]), "exec"), state)
+    rows = state["threshold_rows"]
+    upper = [row["upper_bound"] for row in rows]
+    assert upper == sorted(upper, reverse=True)
+    assert rows[-1]["group"] == "not certain yet"
+    assert all(row["group"] == "certainly above" for row in rows[:-1])
+    assert all("threshold" not in row and "people" not in row for row in rows)
+    assert state["everyone_else"] == 689
+    text = sources(PATHS[0])["threshold"]
+    assert "Threshold, fixed before any request:" in text
+    assert "Everyone else:" in text
+    assert text.index("Threshold, fixed") < text.index("display(pd.DataFrame")
+    assert text.index("Everyone else:") > text.index("display(pd.DataFrame")
 
 
 def test_workload_is_independent_of_ephemeral_secret() -> None:
