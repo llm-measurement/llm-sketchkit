@@ -1,84 +1,42 @@
 # Go-To-Python Notebook
 
-This example produces mergeable HLL++ and weighted frequent-items summaries in
-Go, then loads, validates, merges, and plots them in a Python notebook.
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/llm-measurement/llm-sketchkit/blob/main/examples/colab/who-burned-the-tokens.ipynb)
 
-The producer generates two service shards in each of two windows. Raw synthetic
-user IDs are canonicalized and keyed-hashed inside the Go process. The emitted
-files contain sketch state, a manifest, and bounded synthetic validation
-aggregates, with identities represented by keyed hashes.
-
-## See The Result
-
-![Distinct-user estimates from merged Go shards](../../docs/images/distinct-users.png)
-
-![Deterministic token-volume intervals checked against synthetic truth](../../docs/images/token-bounds.png)
-
-These plots were produced by executing the notebook on 2026-09-04. Each token
-interval is normalized to its own upper estimate to make its width visible; this is
-not a ranking by token share. Green crosses are exact synthetic validation values.
-Hashes and HLL++ estimates can differ between runs because the demo secret changes.
-
-The [90-second captioned walkthrough](../../docs/media/README.md) shows the same
-outputs. The library notebook and collector dashboard are separate workflows.
-The connector can export window-scoped summary envelopes containing serialized
-sketches; this notebook uses its own producer's manifest and individual sketch
-files. See [summary exchange](../summary-exchange/README.md) for envelope inputs.
+Start with request logs and answer two questions: how many people use this, and
+who burned the tokens. The notebook computes distinct users, token-volume bounds,
+summary size, overlapping service/day merges, and decisions at a threshold fixed
+before the workload. The Go wire-byte round trip comes after those answers.
 
 ## Run It
 
-From the repository root:
+Install Python 3.11 or later and Go 1.26.11 or later, then from a fresh clone:
 
 ```sh
+git clone https://github.com/llm-measurement/llm-sketchkit.git
+cd llm-sketchkit
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install llm-sketchkit pandas matplotlib jupyterlab
+python -m pip install llm-sketchkit==0.4.0 pandas matplotlib jupyterlab nbclient
 jupyter lab examples/go-to-python/go-to-python.ipynb
 ```
 
-Run the notebook from top to bottom. It invokes the Go producer itself. If
-`LLM_SKETCHKIT_SECRET` is unset, the notebook creates an ephemeral secret for
-that run without displaying it.
+Run the notebook from top to bottom. It generates an ephemeral hash key without
+displaying it and invokes the existing Go producer. Generated files stay under
+the ignored `examples/go-to-python/generated/` directory.
 
-To preserve pseudonymous key comparability across notebook restarts, provide a
-deployment secret explicitly:
-
-```sh
-export LLM_SKETCHKIT_SECRET="$(python -c 'import secrets; print(secrets.token_hex(32))')"
-jupyter lab examples/go-to-python/go-to-python.ipynb
-```
-
-Generated files are written under `examples/go-to-python/generated/` and are
-ignored by Git.
-
-To regenerate the documentation plots without saving outputs into the source
-notebook, install `nbclient` and run:
+For a headless run in the same environment:
 
 ```sh
-python -m pip install nbclient
-python examples/go-to-python/render.py
+python examples/go-to-python/render.py --check
 ```
 
-This executes every cell, including byte round-trips, incompatible-merge rejection,
-and bound checks, then exports only the two PNG plots under `docs/images/`.
+This executes every cell, including byte round trips, incompatible-merge refusal,
+and the exact checks behind the displayed bounds. It prints the measured wall
+time and leaves source outputs cleared. Omit `--check` to regenerate the two
+documentation plots from this run.
 
-## What It Demonstrates
+The [Colab version](../colab/README.md) uses only the released Python package.
+Go and Python use the same [wire format](../../docs/WIRE.md).
 
-- Go and Python parse the same canonical wire representation.
-- Re-serializing an unchanged Go-produced sketch in Python returns the same bytes.
-- Incompatible profile merges fail explicitly.
-- Compatible service shards merge by window.
-- HLL++ distinct estimates can be compared with a documented profile-level
-  characterization bound.
-- Weighted frequent-items returns deterministic lower and upper bounds for
-  token-heavy pseudonymous keys.
-
-The exact counts and token weights in `synthetic-validation.json` check this
-synthetic workload. Use independent reference counts when validating your own data.
-
-## Security Boundary
-
-Protect the secret and serialized summaries using the
-[security guidance](../../docs/SECURITY_PRIVACY.md). Key rotation changes
-comparability, so keep a consistent key for windows you intend to compare.
+See the [limits](../../README.md#limits) and
+[security guidance](../../docs/SECURITY_PRIVACY.md).

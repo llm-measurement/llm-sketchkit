@@ -21,3 +21,7 @@ include examples/heavy-hitters/SESSION_HOURS_RUN.md
 include examples/heavy-hitters/count_session_hours.py
 include examples/heavy-hitters/trace_session_hours.py
 include examples/heavy-hitters/trace_sessions.py
+include examples/go-to-python/go-to-python.ipynb
+include examples/go-to-python/README.md
+include examples/go-to-python/render.py
+recursive-include examples/colab *.ipynb *.md
