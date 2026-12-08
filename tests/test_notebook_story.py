@@ -5,6 +5,9 @@
 import ast
 import builtins
 import json
+import math
+import secrets
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -69,7 +72,7 @@ def test_colab_is_released_python_only_and_shared_story() -> None:
     assert list(local).index("go-roundtrip") > list(local).index("threshold")
 
 
-def notebook_data() -> dict[str, Any]:
+def notebook_data(secret_text: str | None = None) -> dict[str, Any]:
     text = sources(PATHS[0])
     setup = ast.parse(text["setup"])
     # Execute the actual data/library cells, leaving optional plotting to nbclient.
@@ -101,6 +104,11 @@ def notebook_data() -> dict[str, Any]:
     answer.body = answer.body[:boundary]
     namespace: dict[str, Any] = {}
     exec(compile(setup, str(PATHS[0]), "exec"), namespace)
+    if secret_text is not None:
+        namespace["secret_text"] = secret_text
+        namespace["secret"] = namespace["keyed_hash"].Secret(
+            secret_text.encode("ascii")
+        )
     exec(compile(answer, str(PATHS[0]), "exec"), namespace)
     return namespace
 
@@ -131,7 +139,16 @@ def test_workload_overlap_subagents_and_heavy_tail() -> None:
         key: value for key, value in totals.items() if value > state["TOKEN_THRESHOLD"]
     }
     assert 0 < len(hot) < len(union) // 10
-    assert sum(hot.values()) > sum(totals.values()) / 2
+    ordered = sorted(totals.values(), reverse=True)
+    share = sum(ordered[: math.ceil(len(totals) / 100)]) / sum(ordered)
+    assert 1 / 3 <= share <= 1 / 2
+    assert 650 <= len(union) <= 750
+    assert 18_000 <= len(rows) <= 22_000
+    assert len(set(ordered[:10])) == 10
+    assert (
+        len({sum(row["parent_run_id"] == root for row in children) for root in parents})
+        > 1
+    )
 
 
 def test_data_cells_do_not_import_notebook_extras(
@@ -158,7 +175,12 @@ def test_real_sketch_bounds_threshold_and_id_absence() -> None:
         assert item.lower_bound <= exact[item.hash] <= item.upper_bound
         if item.lower_bound > threshold:
             flagged.add(item.hash)
-    assert flagged == {key for key, value in exact.items() if value > threshold}
+    assert flagged <= {key for key, value in exact.items() if value > threshold}
+    near = state["keys"]["person0306@example.test"]
+    assert exact[near] == threshold + 1_500
+    assert tokens.lower_bound_hash(near) <= threshold < tokens.upper_bound_hash(near)
+    for key, value in exact.items():
+        assert tokens.lower_bound_hash(key) <= value <= tokens.upper_bound_hash(key)
     raw = state["users"].marshal_binary() + tokens.marshal_binary()
     raw += b"".join(
         sketch.marshal_binary() for pair in state["shards"].values() for sketch in pair
@@ -181,3 +203,69 @@ def test_readmes_link_the_colab_notebook() -> None:
         PATHS[1].parent / "README.md",
     ):
         assert link in path.read_text()
+
+
+def test_threshold_table_is_sorted_and_surrounding_lines_are_separate() -> None:
+    state = notebook_data()
+    tree = ast.parse(sources(PATHS[0])["threshold"])
+    # Run the actual classification and sort without optional display packages.
+    tree.body = tree.body[:-3]
+    exec(compile(tree, str(PATHS[0]), "exec"), state)
+    rows = state["threshold_rows"]
+    upper = [row["upper_bound"] for row in rows]
+    assert upper == sorted(upper, reverse=True)
+    assert rows[-1]["group"] == "not certain yet"
+    assert all(row["group"] == "certainly above" for row in rows[:-1])
+    assert all("threshold" not in row and "people" not in row for row in rows)
+    assert state["everyone_else"] == 689
+    text = sources(PATHS[0])["threshold"]
+    assert "Threshold, fixed before any request:" in text
+    assert "Everyone else:" in text
+    assert text.index("Threshold, fixed") < text.index("display(pd.DataFrame")
+    assert text.index("Everyone else:") > text.index("display(pd.DataFrame")
+
+
+def test_workload_is_independent_of_ephemeral_secret() -> None:
+    first = notebook_data("1" * 64)
+    second = notebook_data("2" * 64)
+    assert first["rows"] == second["rows"]
+    assert first["keys"] != second["keys"]
+
+
+def test_threshold_and_all_intervals_across_200_random_secrets() -> None:
+    state = notebook_data()
+    updates = [
+        (row["user_id"], row["input_tokens"] + row["output_tokens"])
+        for row in state["rows"]
+    ]
+    truth: Counter[str] = Counter()
+    for user, weight in updates:
+        truth[user] += weight
+    for _ in range(200):
+        secret = state["keyed_hash"].Secret(secrets.token_hex(32).encode("ascii"))
+        sketch = state["frequentitems"].Sketch(
+            "small", domain=state["keyed_hash"].USER_V1
+        )
+        keys = {
+            user: state["keyed_hash"].hash64(
+                secret,
+                state["keyed_hash"].USER_V1,
+                state["canon"].canonicalize_text_v1(user),
+            )
+            for user in truth
+        }
+        for user, weight in updates:
+            sketch.add_hash(keys[user], weight)
+        straddles = 0
+        for user, value in truth.items():
+            lower = sketch.lower_bound_hash(keys[user])
+            upper = sketch.upper_bound_hash(keys[user])
+            assert lower <= value <= upper
+            if lower > state["TOKEN_THRESHOLD"]:
+                assert value > state["TOKEN_THRESHOLD"]
+            if lower <= state["TOKEN_THRESHOLD"] < upper:
+                straddles += 1
+        assert straddles > 0
+        near = keys["person0306@example.test"]
+        assert sketch.lower_bound_hash(near) <= state["TOKEN_THRESHOLD"]
+        assert sketch.upper_bound_hash(near) > state["TOKEN_THRESHOLD"]
