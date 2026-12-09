@@ -2,10 +2,11 @@
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/llm-measurement/llm-sketchkit/blob/main/examples/colab/who-burned-the-tokens.ipynb)
 
-Start with request logs and answer two questions: how many people use this, and
-who burned the tokens. The notebook computes distinct users, token-volume bounds,
-summary size, overlapping service/day merges, and decisions at a threshold fixed
-before the workload. The Go wire-byte round trip comes after those answers.
+Start with three days of request logs, inspect label cardinality, compare token
+demand with 233 real SemiAnalysis sessions, and answer "who burned the tokens?"
+with pandas and with three merged sketch files. Compare disk bytes and growing
+exact counter state with a fixed sketch capacity, then rehash inside the service
+to name owners. The Go wire-byte round trip follows the analysis.
 
 ## Run It
 
@@ -30,10 +31,14 @@ For a headless run in the same environment:
 python examples/go-to-python/render.py --check
 ```
 
-This executes every cell, including byte round trips, incompatible-merge refusal,
-and the exact checks behind the displayed bounds. It prints the measured wall
-time and leaves source outputs cleared. Omit `--check` to regenerate the two
-documentation plots from this run.
+This executes every cell, including the real-data checksum, daily file merges,
+byte round trips, incompatible-merge refusal, and the exact checks behind the
+displayed bounds. It prints the measured wall time and leaves source outputs
+cleared. Omit `--check` to export the four actual plots and run metrics under
+`~/.cache/sketchkit-notebook-story/`, or supply `--output-dir` explicitly.
+
+The real overlay's [data, provenance and reproduction command](../data/README.md)
+are included in the checkout; no full trace download is needed to run the notebook.
 
 The [Colab version](../colab/README.md) uses only the released Python package.
 Go and Python use the same [wire format](../../docs/WIRE.md).

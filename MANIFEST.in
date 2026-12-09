@@ -5,6 +5,7 @@ include scripts/release_assets.py
 include scripts/differential_identity.py
 include scripts/check_quickstarts.py
 include CONTRIBUTING.md
+include NOTICE
 include docs/README.md
 include docs/HOW_IT_WORKS.md
 include docs/GO.md
@@ -25,3 +26,4 @@ include examples/go-to-python/go-to-python.ipynb
 include examples/go-to-python/README.md
 include examples/go-to-python/render.py
 recursive-include examples/colab *.ipynb *.md
+recursive-include examples/data *.py *.md *.csv

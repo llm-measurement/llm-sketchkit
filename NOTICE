@@ -1,0 +1,10 @@
+llm-sketchkit
+Code authors: Vijay and Codex
+Licensed under the Apache License, Version 2.0.
+
+examples/data/semianalysis-session-tokens.csv contains session token totals
+derived from SemiAnalysis, cc-traces-weka-061526, licensed under Apache-2.0.
+Source: https://huggingface.co/datasets/semianalysisai/cc-traces-weka-061526
+Revision: 42610fc7e9449cde53d41a7aaf43660ae7856214
+Modification: aggregate input plus output tokens per parent session, including
+physical subagent requests once; retain only public aliases and token totals.
