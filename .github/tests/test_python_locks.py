@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Code authors: Vijay and Codex
 from __future__ import annotations
 
 import os
@@ -161,6 +162,22 @@ def test_colab_job_executes_the_install_cell_without_local_package() -> None:
         "python examples/go-to-python/render.py --check --notebook colab",
     ]
     assert "secrets." not in str(job)
+
+
+def test_colab_overlay_uses_immutable_https_candidate() -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+    step = next(
+        step
+        for step in workflow["jobs"]["colab-notebook"]["steps"]
+        if step.get("name") == "Execute Python-only Colab notebook"
+    )
+    assert step["env"]["LLM_SKETCHKIT_SESSION_TOKENS_URL"] == (
+        "https://raw.githubusercontent.com/"
+        "${{ github.event.pull_request.head.repo.full_name || github.repository }}/"
+        "${{ github.event.pull_request.head.sha || github.sha }}/"
+        "examples/data/semianalysis-session-tokens.csv"
+    )
+    assert "LLM_SKETCHKIT_CANDIDATE_CSV" not in step["env"]
 
 
 def test_release_installs_workflow_locks_before_selecting_tag() -> None:
