@@ -117,10 +117,6 @@ grpcio-tools==1.81.2 \
     --hash=sha256:fb9eb792c11ee30354cc37502c8e8ce07f8d7f483b6a9037ba8bb848bcab1873 \
     --hash=sha256:fd6c22ee13678bb6c6f221c7b69eb961954826032f68259c3c3c54b45efdc99f
     # via -r requirements/proto.in
-pip==26.3 \
-    --hash=sha256:6c36ae7da8695be67e3cd9f7d87919667ced53f57ce2ede75d89b5912ed2bc4c \
-    --hash=sha256:f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13
-    # via -r requirements/proto.in
 protobuf==6.33.5 \
     --hash=sha256:3093804752167bcab3998bec9f1048baae6e29505adaf1afd14a37bddede533c \
     --hash=sha256:69915a973dd0f60f31a08b8318b73eab2bd6a392c79184b3612226b0a3f8ec02 \
@@ -132,12 +128,6 @@ protobuf==6.33.5 \
     --hash=sha256:a5cb85982d95d906df1e2210e58f8e4f1e3cdc088e52c921a041f9c9a0386de5 \
     --hash=sha256:cbf16ba3350fb7b889fca858fb215967792dc125b35c7976ca4818bee3521cf0 \
     --hash=sha256:d71b040839446bac0f4d162e758bea99c8251161dae9d0983a3b88dee345153b
-    # via
-    #   -r requirements/proto.in
-    #   grpcio-tools
-setuptools==84.2.1 \
-    --hash=sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc \
-    --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
     # via
     #   -r requirements/proto.in
     #   grpcio-tools
