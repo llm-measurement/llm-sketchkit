@@ -7,13 +7,13 @@ for embedding `llm-sketchkit` in a long-running process.
 
 | Runtime | Supported versions | Continuous integration |
 |---|---|---|
-| Go | 1.26 and 1.27, latest patch releases; minimum 1.26.11 on `main` | Tests run on the pinned 1.26 toolchain and latest 1.26/1.27 patches |
+| Go | 1.26 and 1.27, latest patch releases; minimum 1.26.12 on `main` | Tests run on the pinned 1.26 toolchain and latest 1.26/1.27 patches |
 | Python | 3.11, 3.12, 3.13, and 3.14 | Tests run on every listed version |
 
 This table describes `main`. The published
 `0.2.x` releases support Go 1.25 and 1.26; published 0.3.0 already requires
 Go 1.26. Published release 0.4.0 retains that minimum; source builds from `main`
-now require at least Go 1.26.11.
+now require at least Go 1.26.12.
 
 The published 0.2.3 hardening release retains Go 1.25 support and
 `golang.org/x/text v0.41.0`. See the [0.4.0 release notes](releases/v0.4.0.md)

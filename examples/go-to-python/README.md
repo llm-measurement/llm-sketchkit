@@ -10,7 +10,7 @@ to name owners. The Go wire-byte round trip follows the analysis.
 
 ## Run It
 
-Install Python 3.11 or later and Go 1.26.11 or later, then from a fresh clone:
+Install Python 3.11 or later and Go 1.26.12 or later, then from a fresh clone:
 
 ```sh
 git clone https://github.com/llm-measurement/llm-sketchkit.git

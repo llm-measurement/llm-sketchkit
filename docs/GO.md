@@ -2,8 +2,8 @@
 
 ## Requirements
 
-- Go 1.26.11 or newer on the supported 1.26/1.27 lines, with the latest security
-  patch, for builds from `main`. The module enforces the 1.26.11 minimum.
+- Go 1.26.12 or newer on the supported 1.26/1.27 lines, with the latest security
+  patch, for builds from `main`. The module enforces the 1.26.12 minimum.
   The published `0.2.x` releases also support Go 1.25.
 - Python 3.11, 3.12, 3.13, or 3.14
 
