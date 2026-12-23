@@ -46,6 +46,26 @@ and the distribution checks from CI. Run the lock policy tests with:
 python -m pytest -q .github/tests/test_python_locks.py
 ```
 
+## Security Floors
+
+The dev and notebook inputs require `filelock>=4.3.0`; the release input requires
+`docutils>=0.23.1`. The lock-policy tests reject older affected versions and
+require these floors to remain explicit when regenerating the locks.
+
+### Pillow ImageMath Advisory
+
+Checked December 22, 2026: the notebook environment includes Pillow 13.0.0,
+affected by [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
+The upstream advisory names 13.1.0 as fixed, but it is not yet available on
+[PyPI](https://pypi.org/project/Pillow/). The library's runtime dependencies do
+not include Pillow. The examples plot numeric data; they do not import
+`PIL.ImageMath` or process untrusted images with it. This does not fix the
+dependency.
+
+The notebook dependency audit remains unsuppressed and reports this advisory.
+Once a fixed release is available, update the notebook input, regenerate its
+hashed lock, and run the audit and both notebook checks.
+
 ## Older Release Tags
 
 Dispatch the release workflow at the exact existing tag named by `release_tag`.
