@@ -35,7 +35,7 @@ Source = "https://github.com/llm-measurement/llm-sketchkit"
 [project.optional-dependencies]
 dev = [
   "mypy>=1.10",
-  "types-protobuf==7.35.1.20260906",
+  "types-protobuf==7.37.0.20261218",
   "pytest>=8.0",
   "ruff>=0.17.0",
 ]
