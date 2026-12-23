@@ -6,4 +6,5 @@ pytest>=8.0
 ruff>=0.17.0
 pip-audit==2.10.1
 certifi==2026.10.23
+filelock>=4.3.0
 pyyaml>=6.0

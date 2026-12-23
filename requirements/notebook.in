@@ -7,5 +7,6 @@ nbformat==5.11.1
 ipykernel==7.4.0
 pip-audit==2.10.1
 certifi==2026.10.23
+filelock>=4.3.0
 pillow==13.0.0
 tornado==6.6.1

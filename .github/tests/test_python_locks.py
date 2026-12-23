@@ -14,6 +14,7 @@ import yaml
 from packaging.markers import default_environment
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
+from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parents[2]
 REQUIREMENTS = ROOT / "requirements"
@@ -70,6 +71,34 @@ def test_dependabot_covers_python_manifests() -> None:
             or manifest.parent.parent == ROOT / directory.lstrip("/")
             for directory in directories
         ), str(manifest.relative_to(ROOT))
+
+
+@pytest.mark.parametrize(
+    ("profile", "package", "minimum", "rejected"),
+    [
+        ("dev", "filelock", "4.3.0", "4.2.12"),
+        ("notebook", "filelock", "4.3.0", "4.2.12"),
+        ("release", "docutils", "0.23.1", "0.23.0"),
+    ],
+)
+def test_security_floors_are_explicit_and_locked(
+    profile: str, package: str, minimum: str, rejected: str,
+) -> None:
+    requirements = [
+        Requirement(line)
+        for line in (REQUIREMENTS / f"{profile}.in").read_text().splitlines()
+        if line and not line.startswith(("#", "-r "))
+    ]
+    declared = next((req for req in requirements if req.name == package), None)
+    assert declared is not None, f"missing explicit security floor for {package}"
+    assert declared.marker is None
+    assert any(
+        bound.operator == ">=" and Version(bound.version) >= Version(minimum)
+        for bound in declared.specifier
+    ), f"missing unconditional >= security floor for {package}"
+    assert rejected not in declared.specifier
+    locked = next(req for req in locked_requirements(profile) if req.name == package)
+    assert Version(next(iter(locked.specifier)).version) >= Version(minimum)
 
 
 @pytest.mark.parametrize("profile", PROFILES)
