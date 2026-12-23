@@ -46,6 +46,16 @@ and the distribution checks from CI. Run the lock policy tests with:
 python -m pytest -q .github/tests/test_python_locks.py
 ```
 
+## Vulnerability Audits
+
+CI audits the dev and notebook locks on every pull request. The weekly
+[security workflow](../.github/workflows/security.yml) audits all six locks at
+their exact pinned versions, and can be started by hand.
+
+Use these audits to judge a lock. GitHub's dependency graph reads the `.in`
+files and can keep an older record of a `.txt` lock, so a Dependabot alert on a
+lock can name a version that is no longer pinned.
+
 ## Security Floors
 
 The dev and notebook inputs require `filelock>=4.3.0`; the release input requires

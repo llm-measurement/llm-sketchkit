@@ -138,7 +138,25 @@ def test_locks_cover_inputs_and_package_metadata(profile: str, minor: int) -> No
             assert pins[canonicalize_name(req.name)] in req.specifier, str(req)
 
 
-@pytest.mark.parametrize("name", ("ci", "fuzz", "release"))
+def test_scheduled_audit_covers_every_lock() -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/security.yml").read_text())
+    # YAML 1.1 reads the bare key "on" as true.
+    assert workflow[True]["schedule"]
+    job = workflow["jobs"]["python-locks"]
+    profiles = job["strategy"]["matrix"]["profile"]
+    assert sorted(profiles) == sorted(PROFILES)
+    assert sorted(profiles) == sorted(path.stem for path in REQUIREMENTS.glob("*.txt"))
+    assert job["strategy"]["fail-fast"] is False
+    assert "continue-on-error" not in str(job)
+    commands = [step.get("run", "") for step in job["steps"]]
+    audits = [command for command in commands if "pip_audit" in command]
+    assert audits == [
+        "python -m pip_audit --require-hashes --disable-pip "
+        "-r requirements/${{ matrix.profile }}.txt"
+    ]
+
+
+@pytest.mark.parametrize("name", ("ci", "fuzz", "release", "security"))
 def test_workflows_only_install_locked_or_local_packages(name: str) -> None:
     workflow = yaml.safe_load((ROOT / f".github/workflows/{name}.yml").read_text())
     installs = 0
